@@ -28,26 +28,32 @@ Can a team of AI agents, one per asset and sharing risk alerts with each other, 
 
 ## Results (out of sample, H1 2025, after 5 bps costs)
 
-| Strategy | Return | Sharpe | Max drawdown | Behaviour |
-|---|---:|---:|---:|---|
-| **Inverse-Volatility** | **+8%** | ≈0.93 | 12% | Best risk-adjusted result |
-| Minimum-Variance | +7–8% | ≈0.9 | 10–11% | Smooth growth |
-| Equal-Weight | +7% | ≈1.0 | 13% | Balanced |
-| Single-agent PPO | −5% | −0.3 | 5.6% | Retreated to cash |
-| MARL + MCP | −5% | −0.1 | 14.5% | Stayed invested, near-identical allocations |
+| Strategy | Return | Ann. vol | Sharpe | Max drawdown | Bootstrap p | Behaviour |
+|---|---:|---:|---:|---:|---:|---|
+| **Inverse-Volatility** | **+8.5%** | 21.0% | **0.93** | 9.9% | 0.27 | Best return and risk-adjusted result |
+| Equal-Weight | +5.5% | 25.1% | 0.58 | 13.5% | 0.36 | Fully invested |
+| Minimum-Variance | +5.5% | 25.1% | 0.58 | 13.5% | 0.36 | Optimiser fell back to equal weights (identical to EW) |
+| Single-agent PPO | +4.2% | 9.3% | 0.99 | 4.9% | 0.28 | Low exposure, mostly cash |
+| MARL without MCP | +4.2% | 9.0% | 1.00 | 4.7% | 0.28 | Low exposure, almost no trading |
+| **MARL + MCP** | **−4.0%** | 16.7% | −0.44 | 14.9% | 0.63 | Stayed invested, lagged in Q2 |
 
-*Figures as reported in the submitted dissertation (`report/dissertation.pdf`).*
+Source: `results/table_4_1_full_metrics.csv` and `results/*/metrics.json` (also Figures 16–17 of the dissertation). Bootstrap p is the one-sided block-bootstrap test that Sharpe > 0.
+
+![Out-of-sample equity curves for all strategies, H1 2025](figures/fig_4_1_equity_all.png)
 
 ### Findings
 
-1. **Simple, risk-based rules won.** The heuristics earned +7–8%; both RL approaches ended around −5% after costs.
-2. **No evidence of RL skill.** PSR/DSR below 0.9 and bootstrap p > 0.1 (Bailey & López de Prado, 2014).
-3. **MCP made training more stable and prevented runaway turnover**, but did not create alpha.
-4. **Policy degeneracy:** agents' exposures were almost perfectly correlated (≈1.0), so they converged on near-equal weighting rather than genuinely coordinating.
+1. **A simple rule won.** Inverse-Volatility had the highest return (+8.5%) and Sharpe (0.93) with the smallest heuristic drawdown.
+2. **No strategy is statistically significant.** Every bootstrap p-value is above 0.25 and every DSR is below 0.6 (Bailey & López de Prado, 2014), so none of the differences can be called skill over six months of data.
+3. **The RL agents mostly learned to step aside.** Single-agent PPO and MARL without MCP held low exposure (about 9% volatility against 25% for Equal-Weight). That gave a smoother ride but a lower return than the best heuristic.
+4. **Adding MCP risk alerts made MARL worse in this test.** With MCP the agents stayed invested and finished at −4.0%, against +4.2% without it.
+5. **Policy degeneracy:** with MCP, the AAPL, MSFT and AMZN agents' exposures were almost perfectly correlated (≈0.998) and TSLA was never held. The agents moved together rather than genuinely coordinating.
+
+> **Note on the dissertation text:** some numbers quoted in the dissertation's written summary (for example PPO at −5% and Equal-Weight at +7–8%) differ from its own results table (Figure 17) and the CSVs. This README uses the computed results.
 
 ### Why it matters
 
-A negative result, clearly measured, is still a result. With five highly correlated large-cap assets and 5-minute noise, there was little for agents to coordinate on, and transaction costs erased small edges. Chapter 6 of the dissertation sets out the limitations and recommended next steps.
+A negative result, clearly measured, is still a result. With five highly correlated large-cap assets and 5-minute noise, there was little for agents to coordinate on, and transaction costs erased small edges. Next steps: fix the minimum-variance optimiser, test on less correlated assets, and run several random seeds so RL results can be compared with confidence intervals. Chapter 6 of the dissertation sets out the wider limitations.
 
 ## Tech stack
 
